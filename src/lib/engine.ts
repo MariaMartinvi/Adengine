@@ -16,7 +16,7 @@ import { budgetMoves } from "./budgetMoves";
 import { portfolio } from "./portfolio";
 import { groupsWithoutAd } from "./googleGroups";
 import { winnersToSave } from "./winners";
-import { checkMarket, lastActiveInSet, mainCountries, marketsOf, missingInMarket, setTotal, splitBudget, type MetaMarket } from "./metaMarkets";
+import { checkMarket, lastActiveInSet, mainCountries, marketsOf, missingInMarket, setTotal, capAfterSet, splitBudget, type MetaMarket } from "./metaMarkets";
 import { countriesOf } from "./markets";
 import { checkRsaTexts } from "./rsaTexts";
 
@@ -578,8 +578,12 @@ export async function setSetBudget(campaignId: string, set: string, remaining: n
   if (c.channel !== "meta" || !adSetId) throw new Error("No encuentro ese conjunto en la campaña.");
   const total = setTotal((await meta.adSetSpent(adSetId)).spent, remaining, end);
   await meta.setAdSetBudget(adSetId, total, end);
+  // Que la regla del tope total no pare la campaña nada más activarla.
+  const spent = (await db.dailyMetric.aggregate({ where: { campaignId: c.id }, _sum: { cost: true } }))._sum.cost || 0;
+  const cap = capAfterSet(c.totalCap, spent, remaining);
+  if (cap !== c.totalCap) await db.campaign.update({ where: { id: c.id }, data: { totalCap: cap } });
   const name = set === "main" ? "principal" : set === "rt" ? "remarketing" : mk!.label;
-  await log(c.businessId, "PRESUPUESTO", `Campaña ${c.name}: conjunto «${name}» con ${remaining.toFixed(2)} por gastar hasta el ${end.toLocaleDateString("es-ES", { timeZone: "Europe/Madrid" })}.`);
+  await log(c.businessId, "PRESUPUESTO", `Campaña ${c.name}: conjunto «${name}» con ${remaining.toFixed(2)} por gastar hasta el ${end.toLocaleDateString("es-ES", { timeZone: "Europe/Madrid" })}${cap !== c.totalCap ? ` (tope de la campaña ${c.totalCap} → ${cap})` : ""}.`);
 }
 
 export async function setStatus(campaignId: string, status: "ENABLED" | "PAUSED" | "STOPPED") {

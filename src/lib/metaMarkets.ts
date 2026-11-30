@@ -56,3 +56,8 @@ export function setTotal(spent: number, remaining: number, end: Date, now = new 
   if (!(end.getTime() > now.getTime())) throw new Error("La fecha de fin tiene que ser futura.");
   return Math.round((spent + remaining) * 100) / 100;
 }
+
+// Tope total de la campaña tras dar «remaining» a un conjunto: si no llega a lo gastado + lo que queda, sube justo hasta ahí. Pura.
+export function capAfterSet(cap: number, spent: number, remaining: number) {
+  return Math.max(cap, Math.round((spent + remaining) * 100) / 100);
+}

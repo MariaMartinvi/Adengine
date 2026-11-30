@@ -67,3 +67,10 @@ test("presupuesto de un conjunto: total = lo gastado + lo que queda, con fin en 
   assert.throws(() => setTotal(47.51, 0, new Date("2026-11-26T10:59:55+01:00"), now));
   assert.throws(() => setTotal(47.51, 10, new Date("2026-11-19T10:00:00+01:00"), now));
 });
+
+import { capAfterSet } from "./metaMarkets";
+
+test("dar dinero a un conjunto sube el tope de la campaña si no llega", () => {
+  assert.equal(capAfterSet(150, 152.3, 35), 187.3);
+  assert.equal(capAfterSet(300, 152.3, 35), 300);
+});

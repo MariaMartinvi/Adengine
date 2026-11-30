@@ -797,3 +797,14 @@ TODOs:
 - [x] 3. Desplegar y cambiar en Cuadros «Arte mariano moderno» → «Cuadros modernos de la Virgen», «Cuadros marianos con alma» →
       «Cuadros de la Virgen con alma» y la 1.ª descripción → «Cuadros de la Virgen María hechos con devoción. Un recordatorio
       diario en tu pared.» → verificar: AdEngine y Google con los textos nuevos.
+
+## Presupuesto de un conjunto sube el tope de la campaña (30-nov-2026, María: «Sí, añádelo»)
+
+Por qué: Meta Bebés está STOPPED con 152,30 € gastados y tope 150 €. Si se fija dinero a España y se activa, la regla 1 del
+cron la vuelve a parar. Subir el tope con `setBudget` reactivaría también México/Chile, EE. UU. y remarketing.
+
+TODOs:
+- [x] 1. `capAfterSet(tope, gastado, queda)` (pura: tope = máx(tope, gastado + queda)) y usarla en `setSetBudget` para guardar
+      el tope nuevo en AdEngine → verificar: test de la función pura y build.
+- [ ] 2. Desplegar, dar a España 35 € hasta el 7-dic 23:59 y activar la campaña → verificar en Meta (España activa con 35 € por
+      gastar; resto de conjuntos con fin 26-nov) y en AdEngine (ENABLED, tope ≥ 187,30).
