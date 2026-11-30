@@ -806,5 +806,11 @@ cron la vuelve a parar. Subir el tope con `setBudget` reactivaría también Méx
 TODOs:
 - [x] 1. `capAfterSet(tope, gastado, queda)` (pura: tope = máx(tope, gastado + queda)) y usarla en `setSetBudget` para guardar
       el tope nuevo en AdEngine → verificar: test de la función pura y build.
-- [ ] 2. Desplegar, dar a España 35 € hasta el 7-dic 23:59 y activar la campaña → verificar en Meta (España activa con 35 € por
+- [x] 2. Desplegar, dar a España 35 € hasta el 7-dic 23:59 y activar la campaña → verificar en Meta (España activa con 35 € por
       gastar; resto de conjuntos con fin 26-nov) y en AdEngine (ENABLED, tope ≥ 187,30).
+
+### Review
+- Hecho: España con 35 € por gastar hasta el 7-dic 23:59 (Meta: lifetime 98,74 €, quedan 35 €, «IN_PROCESS»), campaña ACTIVE,
+  tope en AdEngine 150 → 187,30 €. Remarketing, México/Chile y EE. UU. siguen con fin 26-nov: Meta los marca ACTIVE pero no
+  pueden gastar.
+- Aprendizaje: fijar dinero a un conjunto sin tocar el tope dejaba la campaña a merced de la regla 1 del cron.
