@@ -11,6 +11,7 @@ import { put } from "@vercel/blob";
 import { renderVideo, videoStrip, type VideoPlan } from "./video";
 import { pickMetaAds } from "./metaPick";
 import { metaAdsToPause, metaRotation } from "./metaRotation";
+import { ga4AdSignals } from "./google/analytics";
 import { cacTestOf, validate } from "./validation";
 import { budgetMoves } from "./budgetMoves";
 import { portfolio } from "./portfolio";
@@ -744,6 +745,20 @@ export async function syncMetaCampaign(campaignId: string) {
     const existing = await db.dailyMetric.findFirst({ where: { campaignId: c.id, adId: ad.id, date: new Date(r.date) } });
     if (existing) await db.dailyMetric.update({ where: { id: existing.id }, data });
     else await db.dailyMetric.create({ data: { campaignId: c.id, adId: ad.id, date: new Date(r.date), ...data } });
+  }
+  // Señales de interés de GA4 por anuncio y día (utm_content = id del anuncio). Un fallo de Analytics no para la sincronización.
+  if (b.ga4PropertyId) {
+    try {
+      const since = iso(new Date(Math.max(c.createdAt.getTime(), Date.now() - 60 * 86400000)));
+      for (const g of await ga4AdSignals(b.ga4PropertyId, since, today)) {
+        const ad = byMetaId.get(g.adContent);
+        if (!ad) continue;
+        const data = { gaSessions: g.sessions, gaEngaged: g.engaged, gaSeconds: g.seconds, gaPageViews: g.pageViews, gaViewItems: g.viewItems, gaCarts: g.carts, gaCheckouts: g.checkouts };
+        const existing = await db.dailyMetric.findFirst({ where: { campaignId: c.id, adId: ad.id, date: new Date(g.date) } });
+        if (existing) await db.dailyMetric.update({ where: { id: existing.id }, data });
+        else await db.dailyMetric.create({ data: { campaignId: c.id, adId: ad.id, date: new Date(g.date), ...data } });
+      }
+    } catch (e: any) { await log(b.id, "ERROR_GA4", e.message, true); }
   }
   if (c.status !== "ENABLED") return;
 

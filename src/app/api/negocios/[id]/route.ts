@@ -5,7 +5,7 @@ import { log } from "@/lib/engine";
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
   try {
     const data = await req.json();
-    const allowed = ["name", "url", "sells", "audience", "country", "language", "currency", "price", "marginPct", "saleEvent", "cacCap", "cacTest", "maxCpc", "dailyBudget", "totalCap", "googleCustomerId", "metaAdAccountId", "metaPixelId", "metaPageId", "metaAdvertiser", "metaInstagramId", "metaRtShare", "googleWeekdaysOnly", "ageMin", "ageMax", "metaCta", "metaOptimize", "googlePath1", "googlePath2", "musicUrl", "notes"];
+    const allowed = ["name", "url", "sells", "audience", "country", "language", "currency", "price", "marginPct", "saleEvent", "cacCap", "cacTest", "maxCpc", "dailyBudget", "totalCap", "googleCustomerId", "metaAdAccountId", "metaPixelId", "ga4PropertyId", "metaPageId", "metaAdvertiser", "metaInstagramId", "metaRtShare", "googleWeekdaysOnly", "ageMin", "ageMax", "metaCta", "metaOptimize", "googlePath1", "googlePath2", "musicUrl", "notes"];
     const patch: any = {};
     for (const k of allowed) if (k in data) patch[k] = data[k];
     for (const k of ["price", "marginPct", "cacCap", "maxCpc", "dailyBudget", "totalCap", "ageMin", "ageMax", "metaRtShare"]) if (k in patch) patch[k] = Number(patch[k]);
@@ -15,6 +15,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     // Ruta visible del enlace de Google (cuadrosconalma.com/comprar/cuadros): hasta 15 caracteres por parte, sin espacios.
     for (const k of ["googlePath1", "googlePath2"]) if (k in patch) patch[k] = String(patch[k] || "").trim().replace(/\s+/g, "-").replace(/^\/+|\/+$/g, "").slice(0, 15) || null;
     if ("musicUrl" in patch && patch.musicUrl && !/^https:\/\//.test(String(patch.musicUrl))) return NextResponse.json({ error: "La música debe ser un enlace https://…" }, { status: 400 });
+    if ("ga4PropertyId" in patch) patch.ga4PropertyId = String(patch.ga4PropertyId || "").replace(/\D/g, "") || null;
     if (patch.googleCustomerId) patch.googleCustomerId = String(patch.googleCustomerId).replace(/-/g, "");
     if (patch.metaAdAccountId) patch.metaAdAccountId = String(patch.metaAdAccountId).replace(/^act_/, "");
     const b = await db.business.update({ where: { id: params.id }, data: patch });

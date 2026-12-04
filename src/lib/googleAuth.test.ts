@@ -36,7 +36,7 @@ test("conexión de Google: pide leer Analytics y el informe de GA4 va a la propi
   (globalThis as any).fetch = async (url: string, init: any) => {
     calls.push({ url, init });
     if (url.includes("oauth2")) return new Response(JSON.stringify({ access_token: "a", expires_in: 3600 }));
-    return url.includes("/properties/1:") ? new Response(JSON.stringify({ rows: [1] })) : new Response(JSON.stringify({ error: { message: "no" } }), { status: 403 });
+    return url.includes("/properties/1:") ? new Response(JSON.stringify({ rows: [1] })) : new Response(JSON.stringify({ error: { message: "Request had insufficient authentication scopes." } }), { status: 403 });
   };
   const { ga4Report } = await import("./google/analytics");
   assert.deepEqual(await ga4Report("1", { metrics: [] }), { rows: [1] });

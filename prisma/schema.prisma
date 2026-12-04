@@ -37,6 +37,7 @@ model Business {
   conversionActionId String?
   metaAdAccountId    String?
   metaPixelId        String?
+  ga4PropertyId      String?
   metaPageId         String?
   metaAdvertiser     String?
   metaInstagramId    String?
@@ -148,6 +149,14 @@ model DailyMetric {
   purchases   Float    @default(0)
   purchaseValue Float  @default(0)
   addToCarts  Int      @default(0)
+  // Señales de interés de GA4 por anuncio (solo visitas que aceptan cookies)
+  gaSessions  Int      @default(0)
+  gaEngaged   Int      @default(0)
+  gaSeconds   Float    @default(0)
+  gaPageViews Int      @default(0)
+  gaViewItems Int      @default(0)
+  gaCarts     Int      @default(0)
+  gaCheckouts Int      @default(0)
   @@unique([campaignId, keywordId, date])
 }
 
