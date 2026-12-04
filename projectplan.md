@@ -837,13 +837,14 @@ TODOs:
 - **Límite a tener en cuenta en la Fase 1:** Clarity, GA4 y el píxel solo ven a quien acepta cookies.
 
 ### Fase 1 · Las señales entran en AdEngine
-- [ ] 1.1 Prueba corta: ¿las API de Clarity y de GA4 dan por anuncio (utm_content) visitas largas, carrito y pago? → verificar: reproducen el 2-dic (imagen 11 = 4 visitas largas, imagen 3 = 0). Si no llegan a ese detalle, alternativa: ampliar el script `adengine.js` que ya está en las webs para medirlo nosotros.
+- [x] 1.1 Prueba corta: ¿las API de Clarity y de GA4 dan por anuncio (utm_content) visitas largas, carrito y pago? → verificar: reproducen el 2-dic (imagen 11 = 4 visitas largas, imagen 3 = 0). Si no llegan a ese detalle, alternativa: ampliar el script `adengine.js` que ya está en las webs para medirlo nosotros.
   - Resultado parcial (4-dic):
     - Comprobado: los anuncios no llevan etiquetas nuestras, pero Meta añade sola a cada visita `utm_content` = id del anuncio, `utm_term` = id del conjunto y `utm_campaign` = id de la campaña (visto en las URL de entrada de Clarity). Clarity y GA4 pueden separar por anuncio sin tocar los anuncios.
     - GA4: la API tiene la dimensión «contenido manual del anuncio de la sesión» con sesiones, sesiones con interacción, tiempo de interacción y eventos (add_to_cart, begin_checkout). Para que AdEngine la lea hay que añadir el permiso de lectura de Analytics a su conexión de Google (`src/lib/google/auth.ts` solo pide Ads) y que María vuelva a autorizar. Los números del 2-dic NO están reproducidos todavía (Supermetrics caducado; el informe estándar de GA4 no ofrece esa dimensión).
     - Clarity: la API de exportación necesita un token que crea María (Configuración → Exportación de datos); da solo los últimos 3 días, 10 consultas al día y datos agregados. Sin token no se puede comprobar si llega al detalle por anuncio.
+    - Cerrada el 4-dic: María reconectó Google y activó la API de datos de Analytics. GA4 por anuncio coincide con Clarity (2-dic: imagen 11 = 10 visitas, 150 s de media; imagen 3 = 6 visitas, 5 s).
     - Propuesta: GA4 como fuente automática (carrito, pago, tiempo e interacción por anuncio); Clarity se añade después si su API da visitas largas por anuncio.
-- [ ] 1.2 Guardar las señales por anuncio y día en la sincronización → verificar: test + los datos del 2-dic en la base.
+- [x] 1.2 Guardar las señales por anuncio y día en la sincronización → hecho el 4-dic (4dd0480): `Business.ga4PropertyId` (puesto en Bebés), columnas `ga*` en `DailyMetric`, `ga4AdSignals` en la sincronización de Meta; test `ga4Signals.test.ts`; comprobado en producción con el resumen.
 - [ ] 1.3 Enseñarlas en el panel junto a cada anuncio (visitas largas, carrito, pago, coste por señal) → verificar: se ven en Bebés.
 
 ### Fase 2 · Una sola regla
@@ -852,7 +853,14 @@ TODOs:
 - [ ] 2.3 AdEngine pausa y reactiva anuncios sueltos solo cuando está claro (≥2 días, ≥5 € gastados, diferencia grande, nunca el último del conjunto, máx. 5 al día) y lo apunta en el historial; el resto queda como propuesta → verificar: tests de los límites.
 
 ### Fase 3 · El email sale del panel
-- [ ] 3.1 Resumen diario en AdEngine (`/api/resumen`): hecho hoy, propuestas pendientes, señales y gasto → verificar: coincide con lo que se ve en el panel.
-- [ ] 3.2 La tarea de la mañana deja de opinar: lee ese resumen y lo envía tal cual → verificar: el email de un día y el panel dicen lo mismo.
+- [x] 3.1 Resumen diario en AdEngine (`/api/resumen`) → hecho el 4-dic (6a85127, d98f64a): por anuncio activo según Meta, ayer y 7 días: gasto, visitas, interacción, carritos, pagos, coste por resultado; ventas, lo hecho y propuestas. Tests `summary.test.ts`.
+- [x] 3.2 Tarea de la mañana reescrita el 4-dic: envía el texto de `/api/resumen` tal cual, decide con 7 días, sin decisiones de martes a domingo; decisiones de María solo los lunes → verificar con el correo del 5-dic.
 
 ### Fase 4 · Security Gate antes de desplegar cada fase (npm audit, gitleaks, eslint; auth de las rutas nuevas).
+
+### Cambio de forma de trabajar (María, 4-dic): cero trabajo diario
+- El correo diario es informativo; las decisiones de María (presupuesto, países, creatividades) van solo los lunes. Se decide con 7 días, no con un día.
+- Pendiente que ha salido hoy:
+  - [ ] El estado de los anuncios en AdEngine no se entera de lo que se cambia directamente en Meta (el resumen ya lee Meta; las reglas y el panel, no) → sincronizar el estado en `syncMetaCampaign`.
+  - [ ] Hay campañas de Google «ENABLED» en AdEngine que están en pausa en Google (Cuadros, Formación, RankCoworker): lo mismo para Google.
+  - [ ] 1.3 y Fase 2 siguen pendientes: señales en el panel y regla única con datos de 7 días.
