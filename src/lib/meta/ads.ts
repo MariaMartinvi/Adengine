@@ -234,6 +234,11 @@ export async function adInsights(campaignId: string, since: string, until: strin
   });
   return (j.data || []).map(adDayRow);
 }
+// Nombre y estado real de cada anuncio de la campaña (lo que se cambie directamente en Meta también cuenta).
+export async function adStates(campaignId: string): Promise<{ id: string; name: string; active: boolean }[]> {
+  const j = await call(`/${campaignId}/ads`, { fields: "name,effective_status", limit: "200" });
+  return (j.data || []).map((a: any) => ({ id: a.id, name: a.name || "", active: a.effective_status === "ACTIVE" }));
+}
 export function adDayRow(r: any): AdDayRow {
   const act = (r.actions || []).find((a: any) => CONV.includes(a.action_type));
   return { adId: r.ad_id, date: r.date_start, impressions: Number(r.impressions || 0), clicks: Number(r.inline_link_clicks || 0), visits: pick(r.actions, VISIT), cost: Number(r.spend || 0), conversions: Number(act?.value || 0), purchases: pick(r.actions, BUY), purchaseValue: pick(r.action_values, BUY), addToCarts: pick(r.actions, CART) };
