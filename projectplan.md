@@ -814,3 +814,45 @@ TODOs:
   tope en AdEngine 150 → 187,30 €. Remarketing, México/Chile y EE. UU. siguen con fin 26-nov: Meta los marca ACTIVE pero no
   pueden gastar.
 - Aprendizaje: fijar dinero a un conjunto sin tocar el tope dejaba la campaña a merced de la regla 1 del cron.
+
+## Un solo criterio: optimizar por señales de interés, sin preguntar cada día (3-dic-2026, propuesta — pendiente de OK)
+
+**Objetivo (María):** no tener que preguntar cada día; optimizar con la calidad de las visitas (Clarity, Analytics) y los pasos previos a la compra, porque con tan pocas ventas las compras no son de fiar. Que el email y el panel digan lo mismo.
+
+**Problema hoy:** dos criterios. AdEngine (`metaRotation.ts`, regla 2 y 3 de `syncMetaCampaign`) juzga por compras y pagos iniciados de Meta. La revisión de la mañana (tarea programada) juzga por Clarity y GA4, que AdEngine no ve. El 3-dic uno decía pausar la imagen 11 y el otro reactivarla. Además la venta del 2-dic sale distinta en Meta (imagen 3), AdEngine («organic») y GA4 (nada).
+
+**Suposiciones (corrígeme):**
+- AdEngine puede pausar y reactivar solo anuncios sueltos. Países, conjuntos, campañas y presupuesto siguen siendo propuestas que apruebas tú.
+- Las compras vuelven a mandar cuando un anuncio tenga muestra suficiente (propongo 5 ventas); hasta entonces mandan las señales.
+- Orden de las señales, el mismo que usa hoy el email: pago iniciado > carrito > visita larga (>2 min con clics o varias páginas) > visita que se queda.
+
+### Fase 0 · Medición fiable (sin esto las reglas deciden con datos malos)
+- [x] 0.1 Diagnosticar por qué GA4 no registró purchase ni begin_checkout el 2-dic en regaloparabebes.com → verificar: causa reproducida con una compra de prueba.
+- [x] 0.2 Diagnosticar por qué AdEngine marcó «organic» la venta que Meta atribuye a la imagen 3 (¿la web no manda `fbc` a `/api/ventas`?) → verificar: llamada de prueba con `test:true` devuelve canal «meta».
+- **Causa (3-dic, comprobada en Stripe):** la compradora llegó el 1-dic desde un anuncio de Meta, aceptó cookies e inició el pago (pedido RB261201FB88DC, con `fbc` y `fbp`), pero no pagó. El 2-dic pagó desde el enlace del correo de recuperación (-10 %). `/recuperar` crea el pago nuevo con las cookies del navegador donde se abre el correo, que no tiene ninguna: el pago RB2612029607AA va sin `fbc`/`fbp` → AdEngine «organic». Ese enlace salta directo a Stripe (no hay begin_checkout) y en ese navegador no hay cookies aceptadas (no hay purchase en GA4). Meta acierta porque AdEngine le manda el email. No es un fallo de GA4: es el camino del correo de recuperación (y también `/imprimir`).
+- [ ] 0.3 Web de Bebés: guardar `gclid`/`fbc`/`fbp` en el pedido y reutilizarlos en `/recuperar` e `/imprimir` cuando el navegador no los trae → verificar: test en `tests/test_recovery.py` (pedido con fbc, recuperación sin cookies → el pago nuevo lleva el fbc).
+  - Hecho el 4-dic en poster-nacimiento (commit 440fc55, subido a main; 60/60 tests): sin tocar la base de datos, `/recuperar` e `/imprimir` leen el anuncio del primer pago en Stripe (`shop.order_clicks`). Falta confirmar el despliegue: esa web se publica desde otra cuenta de Render y el push no siempre lo dispara. Se marca [x] cuando una venta recuperada llegue a AdEngine con canal «meta» o se confirme el deploy.
+- [ ] 0.4 (opcional) GA4: enviar la compra desde el servidor cuando el pedido original tenía cookies aceptadas (hace falta guardar el id de cliente de GA4 y una clave de API de GA4 que crea María) → verificar: la compra de prueba aparece en GA4.
+- **Alcance (María, 4-dic):** solo Regalo para Bebés tiene campañas activas; las fases 1-3 se hacen y se prueban con Bebés.
+- **Límite a tener en cuenta en la Fase 1:** Clarity, GA4 y el píxel solo ven a quien acepta cookies.
+
+### Fase 1 · Las señales entran en AdEngine
+- [ ] 1.1 Prueba corta: ¿las API de Clarity y de GA4 dan por anuncio (utm_content) visitas largas, carrito y pago? → verificar: reproducen el 2-dic (imagen 11 = 4 visitas largas, imagen 3 = 0). Si no llegan a ese detalle, alternativa: ampliar el script `adengine.js` que ya está en las webs para medirlo nosotros.
+  - Resultado parcial (4-dic):
+    - Comprobado: los anuncios no llevan etiquetas nuestras, pero Meta añade sola a cada visita `utm_content` = id del anuncio, `utm_term` = id del conjunto y `utm_campaign` = id de la campaña (visto en las URL de entrada de Clarity). Clarity y GA4 pueden separar por anuncio sin tocar los anuncios.
+    - GA4: la API tiene la dimensión «contenido manual del anuncio de la sesión» con sesiones, sesiones con interacción, tiempo de interacción y eventos (add_to_cart, begin_checkout). Para que AdEngine la lea hay que añadir el permiso de lectura de Analytics a su conexión de Google (`src/lib/google/auth.ts` solo pide Ads) y que María vuelva a autorizar. Los números del 2-dic NO están reproducidos todavía (Supermetrics caducado; el informe estándar de GA4 no ofrece esa dimensión).
+    - Clarity: la API de exportación necesita un token que crea María (Configuración → Exportación de datos); da solo los últimos 3 días, 10 consultas al día y datos agregados. Sin token no se puede comprobar si llega al detalle por anuncio.
+    - Propuesta: GA4 como fuente automática (carrito, pago, tiempo e interacción por anuncio); Clarity se añade después si su API da visitas largas por anuncio.
+- [ ] 1.2 Guardar las señales por anuncio y día en la sincronización → verificar: test + los datos del 2-dic en la base.
+- [ ] 1.3 Enseñarlas en el panel junto a cada anuncio (visitas largas, carrito, pago, coste por señal) → verificar: se ven en Bebés.
+
+### Fase 2 · Una sola regla
+- [ ] 2.1 Función pura que decide por señales (pausar / mantener / reactivar) → verificar: tests, incluido el caso del 2-dic (no propone pausar la imagen 11).
+- [ ] 2.2 Las reglas 2 y 3 de Meta usan esa función mientras no haya muestra de ventas → verificar: tests antes y después.
+- [ ] 2.3 AdEngine pausa y reactiva anuncios sueltos solo cuando está claro (≥2 días, ≥5 € gastados, diferencia grande, nunca el último del conjunto, máx. 5 al día) y lo apunta en el historial; el resto queda como propuesta → verificar: tests de los límites.
+
+### Fase 3 · El email sale del panel
+- [ ] 3.1 Resumen diario en AdEngine (`/api/resumen`): hecho hoy, propuestas pendientes, señales y gasto → verificar: coincide con lo que se ve en el panel.
+- [ ] 3.2 La tarea de la mañana deja de opinar: lee ese resumen y lo envía tal cual → verificar: el email de un día y el panel dicen lo mismo.
+
+### Fase 4 · Security Gate antes de desplegar cada fase (npm audit, gitleaks, eslint; auth de las rutas nuevas).
